@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file: pardx:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none';" />
+    <title>PardxImage</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>PardxImage</span></div>
+        <p class="workspace-label">本地工作区</p>
+        <nav class="nav" aria-label="主导航">
+          <button class="nav-item active" data-view="create"><span>✦</span>开始创作</button>
+          <button class="nav-item" data-view="history"><span>▦</span>所有作品 <b id="record-count">0</b></button>
+          <button class="nav-item" data-view="settings"><span>⌘</span>模型与连接</button>
+        </nav>
+        <div class="sidebar-spacer"></div>
+        <div class="storage-card"><div><span>本地空间</span><b id="storage-label">计算中…</b></div><i><em id="storage-progress"></em></i></div>
+        <div class="local-note"><i></i>数据仅保存在此设备</div>
+      </aside>
+
+      <main>
+        <header class="topbar">
+          <div class="crumb">工作区 / <strong id="crumb-title">开始创作</strong></div>
+          <div class="top-actions"><button class="compact-button" id="open-tasks">◌ 任务 <b id="task-count">0</b></button><div class="avatar">L</div></div>
+        </header>
+
+        <section class="view active" id="create">
+          <div class="page-head">
+            <div><h1>把想象变成可用的图像</h1><p>每个任务只生成一张图；提交后可立即开始下一个任务。</p></div>
+            <div class="connection-state" id="connection-state"><i></i><span>正在检查本地连接…</span></div>
+          </div>
+
+          <div class="create-grid">
+            <section class="panel composer">
+              <div class="panel-heading"><h2>创作设置</h2><span id="model-family">—</span></div>
+              <label class="section-label" for="model-select">图像模型</label>
+              <select class="model-select" id="model-select"></select>
+              <p class="model-note" id="model-note"></p>
+
+              <div class="field-heading"><label class="section-label" for="prompt">提示词</label><span id="word-count">0 / 4,000</span></div>
+              <textarea id="prompt" maxlength="4000" placeholder="描述你想看见的画面。比如：雨后的未来城市，电车掠过霓虹街道，电影感广角构图…"></textarea>
+              <div class="prompt-tools"><button data-suggestion="电影感光影，高细节，真实材质">电影感光影</button><button data-suggestion="干净的产品海报，为标题预留充足空间">产品海报</button><button data-suggestion="柔和自然光，编辑感配色">自然编辑感</button></div>
+
+              <div class="reference-box" id="reference-box">
+                <div class="reference-placeholder" id="reference-preview">＋</div>
+                <div><b id="reference-title">参考图 / 编辑图</b><span id="reference-status">选择一张图片，进行局部调整或二次创作</span></div>
+                <button class="text-button" id="choose-reference" type="button">选择图片</button>
+              </div>
+              <div class="reference-box mask-box" id="mask-box" hidden>
+                <div class="reference-placeholder" id="mask-preview">◐</div>
+                <div><b>局部编辑遮罩（可选）</b><span id="mask-status">PNG 透明区域为允许重绘区域</span></div>
+                <button class="text-button" id="choose-mask" type="button">选择遮罩</button>
+              </div>
+
+              <div class="parameter-heading"><span>模型参数</span><small id="parameter-hint"></small></div>
+              <div id="parameter-panel"></div>
+              <div class="composer-footer"><span class="single-job-note">每次生成 1 张 · 支持并行任务</span><button class="primary-button" id="generate-button">✦ 开始生成</button></div>
+            </section>
+
+            <section class="panel result-panel">
+              <div class="result-head"><div><h2>最近结果</h2><span id="result-time">等待第一个任务</span></div><div><button class="icon-button" id="download-button" title="导出图片" disabled>↓</button><button class="icon-button" id="expand-button" title="放大查看" disabled>↗</button></div></div>
+              <button class="result-stage empty" id="result-stage" aria-label="查看最近生成结果" disabled>
+                <img id="result-image" alt="最近生成的图片" />
+                <div class="result-empty"><span>✦</span><b>生成结果会显示在这里</b><small>任务完成后可放大、拖拽和缩放查看</small></div>
+                <div class="generation-progress" id="generation-progress" hidden>
+                  <div class="generation-orbit"><i></i><i></i><i></i></div>
+                  <div><b id="generation-state">正在生成</b><span id="generation-model">—</span><small id="generation-prompt">—</small></div>
+                </div>
+                <div class="result-caption"><span id="result-prompt"></span><b id="result-spec"></b></div>
+              </button>
+              <div class="result-info" id="result-info"><div><b>还没有本地作品</b><span>首次生成后，提示词、模型和参数会自动归档。</span></div></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="history">
+          <div class="page-head"><div><h1>所有作品</h1><p>原图、提示词与参数都在本机。点击作品即可放大查看或继续创作。</p></div><button class="primary-button" data-view="create">✦ 新建创作</button></div>
+          <div class="history-toolbar"><div class="filter selected">全部作品 <b id="history-count">0</b></div><span>按最新生成时间排序</span></div>
+          <div class="history-grid" id="history-grid"></div>
+          <div class="history-empty" id="history-empty"><span>▦</span><b>本地作品库还是空的</b><p>生成的每一张图都会自动保留在这里。</p><button class="primary-button" data-view="create">开始第一张创作</button></div>
+        </section>
+
+        <section class="view" id="settings">
+          <div class="page-head"><div><h1>模型与连接</h1><p>输入一个服务地址和 API Key；应用会按模型自动使用对应的请求结构。</p></div></div>
+          <div class="settings-layout">
+            <section class="panel settings-panel">
+              <section class="settings-section connection-section"><div><h2>供应商连接</h2><p>Key 使用 macOS 安全存储加密，仅保留在这台设备。</p></div><div class="form-stack"><label for="endpoint-input">服务地址</label><input id="endpoint-input" type="url" placeholder="https://api.example.com/v1" autocomplete="off" /><label for="key-input">API Key</label><div class="secret-input"><input id="key-input" type="password" placeholder="粘贴 API Key" autocomplete="off" /><button id="toggle-key">显示</button></div><div class="form-actions"><button class="ghost-button" id="test-connection">测试连接</button><button class="primary-button" id="save-connection">保存本地连接</button></div><p class="form-status" id="form-status"></p></div></section>
+              <section class="settings-section model-section"><div><h2>模型能力</h2><p>不同模型会呈现不同的创作参数，避免把不支持的参数发送到服务端。</p></div><div class="model-capabilities" id="model-capabilities"></div></section>
+              <section class="settings-section library-section"><div><h2>本地资料库</h2><p>生成结果和参考图会保存在应用数据目录，离线时仍可查看与复用。</p></div><div class="privacy-note"><b>隐私优先</b><span>只有在你点击“开始生成”时，提示词和参考图才会发送给你配置的服务商。</span></div></section>
+            </section>
+            <aside class="panel summary-panel"><h2>连接摘要</h2><div><span>服务状态</span><b id="summary-connection">未配置</b></div><div><span>本地作品</span><b id="summary-records">0 个作品</b></div><div><span>默认模型</span><b>GPT Image 2</b></div></aside>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <aside class="task-drawer" id="task-drawer" aria-label="并行任务列表"><div class="drawer-head"><div><h2>并行任务</h2><span>每个任务独立等待与归档</span></div><button class="icon-button" id="close-tasks">×</button></div><div id="task-list" class="task-list"></div><div class="task-empty" id="task-empty">还没有进行中的任务。</div></aside>
+    <div class="drawer-mask" id="drawer-mask"></div>
+
+    <div class="image-modal" id="image-modal" aria-modal="true" role="dialog" aria-label="图片放大查看"><button class="modal-close" id="close-preview" aria-label="关闭图片预览">×</button><div class="zoom-help">拖拽移动 · 滚轮缩放 · 双击复位</div><div class="zoom-canvas" id="zoom-canvas"><img id="zoom-image" alt="放大查看的图片" draggable="false" /></div></div>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="renderer.js"></script>
+  </body>
+</html>
