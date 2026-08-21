@@ -30,7 +30,7 @@ pnpm run build:mac
 
 生成文件位于 `dist/`：
 
-- `PardxImage-0.1.3-macos-universal.dmg`：通用安装镜像（Apple Silicon 与 Intel Mac）
-- `PardxImage-0.1.3-macos-universal.zip`：通用应用压缩包
+- `PardxImage-0.1.5-macos-universal.dmg`：通用安装镜像（Apple Silicon 与 Intel Mac，最低 macOS 13）
+- `PardxImage-0.1.5-macos-universal.zip`：通用应用压缩包
 
 打开 DMG 后，将 `PardxImage.app` 拖到 `Applications` 别名即可安装。当前构建为本地 ad-hoc 签名，未经过 Apple 公证；首次打开如遇到 Gatekeeper 提示，请在 Finder 中按住 Control 点击应用并选择“打开”。

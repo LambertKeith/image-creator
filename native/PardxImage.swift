@@ -40,6 +40,22 @@ private func fileMimeType(_ path: String) -> String {
   }
 }
 
+private func writeLaunchLog(_ message: String) {
+  guard let logs = try? FileManager.default.url(for: .libraryDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    .appendingPathComponent("Logs/PardxImage", isDirectory: true) else { return }
+  try? FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
+  let file = logs.appendingPathComponent("launch.log")
+  let line = "\(ISO8601DateFormatter().string(from: Date())) \(message)\n"
+  guard let data = line.data(using: .utf8) else { return }
+  if FileManager.default.fileExists(atPath: file.path), let handle = try? FileHandle(forWritingTo: file) {
+    defer { try? handle.close() }
+    _ = try? handle.seekToEnd()
+    try? handle.write(contentsOf: data)
+  } else {
+    try? data.write(to: file, options: .atomic)
+  }
+}
+
 private final class LocalStore {
   private let root: URL
   private let configURL: URL
@@ -401,6 +417,58 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
   private var bridge: Bridge?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    writeLaunchLog("applicationDidFinishLaunching")
+    let window = makeWindow()
+    self.window = window
+    showLoading(in: window)
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+
+    DispatchQueue.main.async { [weak self] in self?.loadInterface() }
+  }
+
+  func applicationDidBecomeActive(_ notification: Notification) { restoreWindow() }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    restoreWindow()
+    return true
+  }
+
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+  private func makeWindow() -> NSWindow {
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1380, height: 920), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+    window.title = "PardxImage"
+    window.minSize = NSSize(width: 1040, height: 720)
+    window.center()
+    window.isReleasedWhenClosed = false
+    return window
+  }
+
+  private func restoreWindow() {
+    guard let window else { return }
+    if !window.isVisible { window.makeKeyAndOrderFront(nil) }
+    NSApp.activate(ignoringOtherApps: true)
+  }
+
+  private func showLoading(in window: NSWindow) {
+    let loading = NSTextField(labelWithString: "PardxImage 正在启动…")
+    loading.font = .systemFont(ofSize: 17, weight: .medium)
+    loading.textColor = .secondaryLabelColor
+    loading.alignment = .center
+    loading.frame = NSRect(x: 0, y: 0, width: 360, height: 26)
+    let view = NSView(frame: window.contentView?.bounds ?? .zero)
+    view.autoresizingMask = [.width, .height]
+    view.addSubview(loading)
+    loading.translatesAutoresizingMaskIntoConstraints = false
+    NSLayoutConstraint.activate([
+      loading.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+      loading.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+    ])
+    window.contentView = view
+  }
+
+  private func loadInterface() {
     do {
       let store = try LocalStore(); let bridge = Bridge(store: store); let configuration = WKWebViewConfiguration(); let controller = WKUserContentController()
       controller.add(bridge, name: "pardx")
@@ -408,11 +476,34 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
       configuration.userContentController = controller; configuration.setURLSchemeHandler(ImageSchemeHandler(store: store), forURLScheme: "pardx")
       let webView = WKWebView(frame: .zero, configuration: configuration); bridge.webView = webView; self.bridge = bridge
       let root = Bundle.main.resourceURL!; webView.loadFileURL(root.appendingPathComponent("index.html"), allowingReadAccessTo: root)
-      let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1380, height: 920), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-      window.title = "PardxImage"; window.minSize = NSSize(width: 1040, height: 720); window.center(); window.contentView = webView; window.makeKeyAndOrderFront(nil); self.window = window; NSApp.activate(ignoringOtherApps: true)
-    } catch { NSApp.presentError(error); NSApp.terminate(nil) }
+      guard let window else { return }
+      window.contentView = webView
+      writeLaunchLog("web interface loaded")
+      restoreWindow()
+    } catch {
+      writeLaunchLog("startup error: \(error.localizedDescription)")
+      showStartupError(error.localizedDescription)
+    }
   }
-  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+  private func showStartupError(_ message: String) {
+    guard let window else { return }
+    let label = NSTextField(wrappingLabelWithString: "PardxImage 未能完成启动。\\n\\n\(message)\\n\\n请重新打开应用；若仍无法显示，请将该提示截图发给开发者。")
+    label.font = .systemFont(ofSize: 15)
+    label.textColor = .labelColor
+    label.maximumNumberOfLines = 0
+    let view = NSView(frame: window.contentView?.bounds ?? .zero)
+    view.autoresizingMask = [.width, .height]
+    view.addSubview(label)
+    label.translatesAutoresizingMaskIntoConstraints = false
+    NSLayoutConstraint.activate([
+      label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 48),
+      label.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -48),
+      label.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+    ])
+    window.contentView = view
+    restoreWindow()
+  }
 }
 
 @main

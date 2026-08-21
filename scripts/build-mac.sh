@@ -8,12 +8,13 @@ contents_dir="$app_dir/Contents"
 staging_dir="$output_dir/.PardxImage-dmg"
 icon_source="$output_dir/.PardxImage-icon.png"
 iconset_dir="$output_dir/.PardxImage.iconset"
+deployment_target="13.0"
 
 rm -rf "$app_dir"
 rm -rf "$staging_dir" "$iconset_dir" "$icon_source"
 mkdir -p "$contents_dir/MacOS" "$contents_dir/Resources" "$output_dir" "$iconset_dir"
-swiftc -parse-as-library "$project_root/native/PardxImage.swift" -o "$contents_dir/MacOS/PardxImage-arm64" -framework Cocoa -framework WebKit -framework Security
-if swiftc -parse-as-library -target x86_64-apple-macos13.0 "$project_root/native/PardxImage.swift" -o "$contents_dir/MacOS/PardxImage-x86_64" -framework Cocoa -framework WebKit -framework Security; then
+swiftc -parse-as-library -target "arm64-apple-macos${deployment_target}" "$project_root/native/PardxImage.swift" -o "$contents_dir/MacOS/PardxImage-arm64" -framework Cocoa -framework WebKit -framework Security
+if swiftc -parse-as-library -target "x86_64-apple-macos${deployment_target}" "$project_root/native/PardxImage.swift" -o "$contents_dir/MacOS/PardxImage-x86_64" -framework Cocoa -framework WebKit -framework Security; then
   lipo -create "$contents_dir/MacOS/PardxImage-arm64" "$contents_dir/MacOS/PardxImage-x86_64" -output "$contents_dir/MacOS/PardxImage"
 else
   cp "$contents_dir/MacOS/PardxImage-arm64" "$contents_dir/MacOS/PardxImage"
@@ -34,8 +35,8 @@ rm -rf "$staging_dir"
 mkdir -p "$staging_dir"
 cp -R "$app_dir" "$staging_dir/PardxImage.app"
 ln -s /Applications "$staging_dir/Applications"
-rm -f "$output_dir/PardxImage-0.1.3-macos-universal.zip" "$output_dir/PardxImage-0.1.3-macos-universal.dmg"
-ditto -c -k --keepParent "$app_dir" "$output_dir/PardxImage-0.1.3-macos-universal.zip"
-hdiutil create -volname "PardxImage" -srcfolder "$staging_dir" -ov -format UDZO "$output_dir/PardxImage-0.1.3-macos-universal.dmg"
+rm -f "$output_dir/PardxImage-0.1.5-macos-universal.zip" "$output_dir/PardxImage-0.1.5-macos-universal.dmg"
+ditto -c -k --keepParent "$app_dir" "$output_dir/PardxImage-0.1.5-macos-universal.zip"
+hdiutil create -volname "PardxImage" -srcfolder "$staging_dir" -ov -format UDZO "$output_dir/PardxImage-0.1.5-macos-universal.dmg"
 rm -rf "$staging_dir" "$iconset_dir" "$icon_source" "$output_dir/.PardxImage-make-icon"
-echo "已生成：$output_dir/PardxImage-0.1.3-macos-universal.dmg"
+echo "已生成：$output_dir/PardxImage-0.1.5-macos-universal.dmg"

@@ -1,6 +1,6 @@
 {
   "name": "pardx-image",
-  "version": "0.1.3",
+  "version": "0.1.5",
   "description": "本地优先的多模型图片生产工具",
   "author": "LambertKeith",
   "license": "MIT",
